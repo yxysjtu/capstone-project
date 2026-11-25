@@ -54,6 +54,7 @@ spread is half a result.
 | 7.2 | 2026-11-09 | (inference, full-night scoring) As row 7.1, but outside the window → the model's prediction from full-night features | full-night mean cohens_kappa 0.453 (sd 0.094, range 0.319–0.685 across 18 subjects); macro-F1 0.541; young 0.504; older 0.388 | no (0 of 18 subjects up) | Not adopted (decision rule) | `fb2e29e` |
 | 8.1 (pre-freeze trial) | 2026-11-09 | (inference) HMM / Viterbi on the RF probabilities, as row 5.2; data and everything else as row 6.2. Trial run before the upstream freeze; the deciding run follows the freeze | mean cohens_kappa 0.710 (sd 0.111, range 0.482–0.861 across 18 subjects); macro-F1 0.728; young 0.766; older 0.640 | no (7/18 up, older −0.006) | Not adopted (decision rule) | `ecc45be` |
 | 8.2 (pre-freeze trial) | 2026-11-09 | (classification) `imbalance="balanced"`, as row 4.1; data and everything else as row 6.2. Trial run before the upstream freeze | mean cohens_kappa 0.712 (sd 0.119, range 0.384–0.862 across 18 subjects); macro-F1 0.679; young 0.773; older 0.635 | no (6/18 up) | Not adopted (decision rule) | `ecc45be` |
+| 9.1 | 2026-11-25 | (feature extraction) Multitaper instead of Welch PSD for the five supplied Fpz-Cz band powers. Chapter 7 in course book recommends it for short EEG segments, everything else as row 6.2 | mean cohens_kappa 0.721 (sd 0.113, range 0.435-0.869 across 18 subjects), macro-F1 0.693, young 0.782, older 0.645, N3 recall older 0.25 | no  | Not adopted. It fails rule (a) |  |
 
 _"Better" means better under the same honest harness — same split unit, same evaluation mode,
 same seed. A change that lowers the metric can still be the right call (simpler, faster, more
@@ -145,7 +146,7 @@ silent higher mean._
   - The shape alone does not tell whether it is contamination or physiology, and here it can be physiology because it changes systematically with sleep stage (steepest in deep sleep) and it carries known rhythms on top (spindle peak at ~13-14 Hz in N2)
   - The remedy for brown noise (a high-pass) would have to be raised several Hz to change this shape, which would remove the 0.5-4 Hz delta waves that define N3. It is therefore kept. | `ef7f04b` |
 
-- **Planned comparison: feature extraction, iteration 3 (written 2026-10-31, BEFORE running any of it)**
+- **Planned comparison: feature extraction, iteration 3 (written 2026-10-31, before running)**
   - Starting point (the reference for every row 3.x): row 2.4 = cropped ±30 min, EEG band-pass 0.3-35 Hz, the 11 supplied features, `imbalance="none"`, RF, 3 subjects, LOSO, seed 0 → mean κ 0.608 (sd 0.154, range 0.431-0.697). Re-run on 2026-10-31 on a second machine: identical.
   - Errors the new features should target (row 2.4 confusion matrix): night-time W → N1/N2/N3 (W recall 0.66), N1 split between W and N2 (recall 0.42), N3 → N2 (0.26), REM → N2; worst subject SC400 (κ 0.431).
   - Signal check done before choosing features: in Sleep-Cassette the `EMG submental` channel is stored at **1 Hz** (30 samples per 30-s epoch; it is already an amplitude envelope, upsampled to 100 Hz by the loader). So the supplied `emg_rms` is just the mean chin-tone level, and no EMG frequency feature is possible. The EEG Pz-Oz channel (100 Hz) is in every file but the loader never reads it.
@@ -223,7 +224,7 @@ silent higher mean._
 - **Sanity check: split unit (not a pipeline change, not counted in the comparison budget)**
   - The course's leakage demo in `notebooks/classification.ipynb`, run on the row 3.8 data: random 5-fold split over epochs κ 0.824; subject-wise split κ 0.761; gap +0.063. Each subject contributes up to 2435 epochs (median 2115), so a random split puts the same night in training and test and the model partly recognises the subject.
   - The subject-wise 0.761 differs from row 3.8 (0.763) only because the demo uses 5 folds of 2 subjects instead of leave-one-subject-out. Every number in this file is subject-wise: the split unit is the subject, the deployment claim is "a new person's night".
-- **Planned comparison: sequence smoothing of the predictions, iteration 5 (written 2026-11-04, BEFORE running any of it)**
+- **Planned comparison: sequence smoothing of the predictions, iteration 5 (written 2026-11-04, before running)**
   - Reference: row 3.8 (`CURRENT_CFG`, RF, 10 subjects, LOSO; mean κ 0.763, sd 0.048, range 0.701-0.846). Classifier and features are not changed: smoothing works on the classifier's output, epoch by epoch along each night.
   - Why: each 30-s epoch is now predicted on its own, but stages come in blocks and human scorers use the neighbouring epochs. The remaining errors (N1 recall 0.44; N3→N2 0.22) sit at stage transitions. Row 3.6 (context features) gave the classifier 3× more columns and was not kept; this is a different idea: it uses the sequence of predictions, not more inputs.
   - Comparison budget: **2 configurations**, fixed now. Both are applied separately to each night (a subject's two nights are never joined).
@@ -270,7 +271,7 @@ silent higher mean._
   - Reading: the older subjects are the hard part of the task and of the hold-out (8 of 10 are 50-88), so the all-18 κ (0.721) is a better guide to the hold-out than the young-only 0.778. Not tested: whether the older subjects in training help the older test subjects (that needs a young-only model scored on the older group).
   - Prediction made before running: yes, see the plan above.
 
-- **Planned comparison: full-night scoring and what to predict outside the lights-off window, iteration 7 (written 2026-11-09, BEFORE running any of it)**
+- **Planned comparison: full-night scoring and what to predict outside the lights-off window, iteration 7 (written 2026-11-09, before running)**
   - Why: `score_submission` scores every epoch of each FULL hold-out night (and raises on a missing row), but every κ above is computed inside the lights-off window only. The rehearsal on SC410 gave 0.868 on the full night against ~0.78 inside the window. So the cross-validated score registered in EXPECTED_SCORE.md must be computed the same way as the hold-out score. The window check of row 6.2 also showed that older subjects sleep outside the window (up to 17 % of a night's sleep), which a constant fill gets wrong.
   - Procedure (both rows): leave-one-subject-out over the 18 training subjects of row 6.2. In each fold the model is trained exactly as in `track.evaluate` (`CURRENT_CFG`, features of the training subjects' lights-off windows); the held-out subject's two FULL nights (every epoch `load()` returns) are then labelled and scored with Cohen's κ per subject, as `score_submission` would. Inside the window both rows use the same predictions; they differ only outside it.
   - Comparison budget: **2 configurations** (module 6, inference), fixed now:
@@ -314,6 +315,24 @@ silent higher mean._
   - Decision by the rule written before running: neither passes (a)-(c), so the reference is kept.
   - Predictions vs results: 8.1 raises N1 and N3 recall in the older group → confirmed and large (N1 0.10 → 0.46, N3 0.26 → 0.73); older-group κ +0.02 to +0.04 → falsified (−0.006); all-18 κ +0.005 to +0.015 → falsified (−0.011). 8.2 no measurable difference → confirmed (−0.009); not adopted → confirmed.
   - Trade-off worth reporting (not a reason to change the decision after the fact): the HMM moves epochs from the large W and N2 classes (recall 0.94 → 0.85 and 0.89 → 0.76) into N1 and N3. κ weights every epoch, so it barely moves; macro-F1 weights every stage, so it rises (all 0.692 → 0.728, older 0.564 → 0.653). The course's two default metrics disagree here, and the rule was written on κ.
+
+- **Planned comparison: multitaper instead of Welch for the supplied EEG band powers, iteration 9 (2026-11-25, before running)**
+  - The five supplied Fpz-Cz band powers use Welch which was never tested. Chapter 7 in the course book recommends multitaper for short EEG segments.
+  - Change: spectral_method="multitaper", mt_bandwidth=4.0 (default NW; ~0.27 Hz resolution, 7 tapers). Only the five Fpz-Cz band powers change.
+  - Reference for comparison: row 6.2 (CURRENT_CFG, lights-off crop, 18 training subjects, LOSO, seed 0), re-run on my machine (Python 3.12.10, lock files) from the cached features: reproduces row 6.2 exactly (mean κ 0.721, sd 0.112, range 0.432–0.866; same per-subject κ). Hold-out SC408 removed from the data folder before running.
+  - Decision rule (as iteration 8): adopted only if (a) all-18 mean κ +0.02 OR older mean κ +0.03, (b) young mean κ not down by more than 0.01, (c) at least 12 of 18 subjects improve. Otherwise Welch is kept.
+  - Prediction: N3 recall in the older group rises and the older-group mean κ rises by about 0.02–0.03. Young about unchanged.
+
+- **Iteration 9.1 detail (multitaper vs Welch for the supplied band powers; 18 training subjects, lights-off crop, leave-one-subject-out; run in `notebooks/multitaper_test.ipynb`)**
+  - The same 43200 epochs, labels and subjects as the reference was compared. Only the five supplied band powers were computed differently. The other 21 features were checked and are identical.
+  - Result: mean κ stayed at 0.721 (Welch: sd 0.112, range 0.432-0.866; multitaper: sd 0.113, range 0.435-0.869). Macro-F1 went from 0.692 to 0.693. The young subjects went from 0.781 to 0.782, the older subjects from 0.646 to 0.645.
+    - Per sleep stage: recall barely moved. In the older group, N3 recall went from 0.26 to 0.25. No other stage changed by more than 0.01 in any group.
+    - Per subject: 12 of 18 subjects improved, but only by 0.001-0.007. The largest drop was SC433 (0.722 → 0.706). All subjects, Welch → multitaper: SC400 0.771→0.778, SC401 0.792→0.798, SC402 0.762→0.766, SC403 0.866→0.869, SC404 0.688→0.695, SC405 0.710→0.702, SC406 0.866→0.861, SC407 0.847→0.844, SC409 0.751→0.754, SC410 0.751→0.753, SC420 0.789→0.794, SC430 0.693→0.694, SC433 0.722→0.706, SC441 0.664→0.668, SC443 0.722→0.728, SC450 0.633→0.629, SC460 0.432→0.435, SC470 0.511→0.502.
+  - Decision: the rule required the mean κ to rise by at least 0.02 (or 0.03 for the older group). It rose by 0.000 (older −0.001), so the rule was not met and Welch is kept.
+  - Prediction vs result: We predicted that N3 recall in the older group and their κ would rise. This was wrong: N3 recall went from 0.26 to 0.25 and older κ was unchanged. The young group stayed the same, as predicted.
+  - Likely reason multitaper did not help (not tested): Welch already averages about 22 segments in a 30-s epoch, so its estimate is already stable, and the older subjects' low N3 recall is more likely caused by their weaker slow waves than by the spectral estimator.
+
+
 
 ## ⚠️ Before you fill in many rows — the garden of forking paths
 
@@ -400,10 +419,15 @@ between iterations. Record what actually happened.
 | Iteration | Who   | Modules / tasks owned                                                                                                                                                                                                                                                                    | Reviewed by |
 | --------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | 1         |       |                                                                                                                                                                                                                                                                                          |             |
+| 2.2-2.4 | Ine | Module 2 (preprocessing), `notebooks/processing.ipynb` and `tracks/sleep_crop.py`: cropped each night to the sleep period ±30 min (row 2.2). Diagnosed the EEG before filtering (quality control, powerline, slow activity, muscle noise) and compared three planned filters, band-pass 0.3-35 Hz kept (rows 2.3-2.4); EOG/EMG contamination check and coloured-noise check, which confirmed the filter choice | |
+| 2.5 | Ine | Module 2: replaced the label-based crop with a lights-off crop (`crop_lights_off`, from the lights-off times in SC-subjects and the recording start time), so the same rule works on test nights without labels (row 2.5) | |
 | 3         | Xinyi | Module 3 feature extraction: `tracks/sleep_features.py` (6 feature groups), 7 planned configurations (rows 3.1-3.7, `notebooks/features.ipynb`); module 1 change: `load()` reads Pz-Oz; shared config `tracks/sleep_config.py`; `notebooks/classification.ipynb` starter for modules 4-5 | Ine         |
 | 3.8 | Xinyi | 10-subject run of row 3.7; merged the course's hold-out code (`HOLDOUT_SUBJECTS`, `download_holdout`, `assert_no_holdout`) into `tracks/sleep_edf.py`; hold-out checks and feature cache (`tracks/feature_cache.py`) in `notebooks/classification.ipynb` |  |
 | 6-7 | Xinyi | Took over modules 4-6 (roles swapped): lights-off reference (6.1), age-stratified training set and window check (6.2), full-night cross-validation (7.1-7.2); full-night submission (`tracks/sleep_submission.py`); source-code check in the feature cache |  |
 | 2, 4, 5, 8 | Soundharya | Modules 4-6: class imbalance (row 2.1); feature selection + classifier comparison, plan written before running (rows 4.1-4.4); sequence smoothing incl. the HMM / Viterbi code (rows 5.1-5.2); split-unit leakage check (random 0.824 vs subject-wise 0.761); the two iteration 8 options are my methods from rows 4.1 and 5.2; re-ran iteration 8 on a second machine on 2026-11-13 (identical per-subject κ) |  |
+| 3 (review) | Ine | Review of module 3 (feature extraction, `tracks/sleep_features.py`): found that the smoke test fails with the final config (`pz` needs Pz-Oz, which the synthetic data lack); raised it with the team and proposed `SMOKE_CFG` | |
+| 9 | Ine | Module 3: planned and ran row 9.1, multitaper vs Welch for the supplied band powers (`notebooks/multitaper_test.ipynb`); Welch kept | |
+
 
 ## Final numbers (fill in once, at the end)
 
