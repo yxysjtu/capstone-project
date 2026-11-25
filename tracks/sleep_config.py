@@ -29,3 +29,9 @@ CURRENT_CFG = {
     # GroupKFold above 12), so every training subject keeps its own kappa (row 6.2)
     "loso_max_groups": 18,
 }
+
+# Offline smoke test (synthetic data). The synthetic cohort from smoke() has no
+# Pz-Oz channel, so the "pz" group cannot run on it; everything else is identical
+# to CURRENT_CFG. Run with:  SleepEDFTrack(cfg=SMOKE_CFG).run_smoke()
+SMOKE_CFG = {**CURRENT_CFG,
+             "feature_groups": tuple(g for g in CURRENT_CFG["feature_groups"] if g != "pz")}
