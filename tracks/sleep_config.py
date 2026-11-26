@@ -18,7 +18,7 @@ CURRENT_CFG = {
     "eeg_band": (0.3, 35.0),
     "filter_channels": ("eeg", "eeg2"),      # eeg2 = Pz-Oz, filtered like Fpz-Cz
     # module 3 — feature extraction (rows 3.1-3.7, tracks/sleep_features.py)
-    "feature_groups": ("spindle", "eogemg", "pz", "night_norm"),
+    "feature_groups": ("spindle", "eogemg", "pz", "night_norm", "context"),
     # module 4 — feature selection (rows 4.2-4.3): pass-through, all 26 features kept;
     # ANOVA k=12 and tree importance both lowered kappa for 9 of 10 subjects
     "select": "none",
