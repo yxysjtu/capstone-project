@@ -24,3 +24,5 @@ __pycache__/
 Thumbs.db
 /project description
 /.dide
+# temporary per-subject links made by tracks/sleep_preproc.py
+data_cache/_tmp_one_subject/

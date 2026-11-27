@@ -351,6 +351,21 @@ silent higher mean._
   - No leakage: `context` only copies the features of the neighbouring epochs in the same night. It uses no labels and no other subject.
   - Configurations compared in iteration 9: 3 (9.1-9.3), plus the reference re-run in 9.1.
 
+- **Iteration 10 signal diagnosis: young vs older subjects (2026-11-27, Soundharya; no model, no κ; `notebooks/preprocessing_iter10.ipynb`, step 1)**
+  - Why: the weakest point after iteration 9 is the older group (row 6.2: κ 0.646 vs 0.781; N1 recall 0.10, N3 recall 0.26), and 8 of the 10 hold-out subjects are 50-88. Before choosing any preprocessing option, the raw lights-off-cropped signals of all 36 training nights (18 subjects) were measured per night. Labels were used only to describe the data, never by a pipeline step.
+  - Medians per night, young (10 subjects, 25-34) vs older (8 subjects, 50-89): N3 epochs per night 116.5 vs 33.5; Fpz-Cz amplitude (median per-epoch SD) in W 25.4 vs 24.4 µV, in N2 13.9 vs 13.0 µV, in N3 26.2 vs 21.9 µV; N3 slow-wave (0.5-2 Hz) peak-to-peak 121 vs 90 µV; artifact-like epochs (peak-to-peak > 5× the night's median) 0 % vs 0 %; flat epochs 0 % vs 0 %; EOG slow drift (< 0.3 Hz share of EOG variance) 18.2 % vs 15.3 %.
+  - Plots (notebook): N3 slow-wave amplitude falls steadily with age (young nights about 90-210 µV, older about 55-115 µV); no night of the 36 has artifact-like epochs; EOG drift shows no age trend. Example N3 epochs: young about ±100 µV with clear slow waves, older about ±30-50 µV and much flatter, i.e. an older subject's N3 looks like a young subject's N2 (the N3 → N2 errors of row 6.2).
+  - Reading: the age gap is not a noise or recording problem. Older nights have about a third as much N3 and flatter slow waves, while W and N2 have the same amplitude as in young nights. This is a class-rarity and feature question (how N3 is recognised), not a preprocessing one; it is also a limitation for the hold-out, which is mostly older.
+  - Options considered and NOT tested, with the reason:
+    - Per-night amplitude normalisation of the EEG: it would change nothing. `night_norm` already z-scores every feature within each night (median / IQR), so multiplying a night's signal by any constant gives identical features after `night_norm`. And W and N2 amplitude do not differ with age, so there is no general amplitude difference to remove.
+    - Wavelet denoising (`preprocess="wavelet"`): no artifact-like or flat epochs in any of the 36 nights, so there is nothing for it to remove.
+- **Planned comparison: EOG band-pass, iteration 10 (written 2026-11-27, BEFORE running; Soundharya)**
+  - Reference: `CURRENT_CFG` as of row 9.3 (lights-off crop, EEG band-pass 0.3-35 Hz on Fpz-Cz and Pz-Oz, feature groups spindle + eogemg + pz + night_norm + context, RF, `imbalance="none"`), 18 training subjects, leave-one-subject-out → mean κ 0.747 (row 9.3; re-run in the same cell).
+  - Comparison budget: **1 configuration**. **10.1** apply the same 0.3-35 Hz band-pass to the EOG as well (`filter_channels = ("eeg", "eeg2", "eog")`). Why: 0.3-35 Hz is the AASM-recommended filter setting for both EEG and EOG; we use it on the EEG but the EOG is unfiltered (decision log, module 2), and step 1 shows that 15-18 % of the EOG variance is slow drift below 0.3 Hz in both age groups. The chin EMG is stored as a 1 Hz envelope and cannot be band-passed.
+  - Decision rule (as iterations 8 and 9): adopted only if (a) the all-18 mean κ rises by ≥ 0.02 OR the older-group mean κ by ≥ 0.03, (b) the young-group mean κ does not fall by more than 0.01, and (c) at least 12 of the 18 subjects improve. Otherwise the reference is kept.
+  - Prediction (made before running): no measurable difference (all-18 within ± 0.01), not adopted. The `eogemg` features already work on band-limited EOG (0.3-1 Hz and 1-5 Hz PSD bands, 0.5-5 Hz deflection filter), so the drift mostly does not reach them; only the supplied `eog_movement` feature uses the raw EOG. Risk: the 0.3 Hz high-pass edge also attenuates the low end of the slow-eye-movement band (0.3-1 Hz), an N1 marker, so N1 recall could drop slightly.
+  - Configurations compared in iteration 10: 1 (10.1), plus the reference re-run.
+
 ## ⚠️ Before you fill in many rows — the garden of forking paths
 
 The harness guarantees that **no single run** leaks a subject. It cannot guarantee anything
