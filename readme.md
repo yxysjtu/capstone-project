@@ -1,5 +1,16 @@
 # CM2013 Capstone — Sleep Staging (Sleep-EDF) Team Environment Guide
 
+## Where to find things
+
+| What | Where |
+|---|---|
+| Results log: iterations, plans written before running, decisions, revisions | [`results/RESULTS.md`](results/RESULTS.md) |
+| Team pipeline configuration | [`tracks/sleep_config.py`](tracks/sleep_config.py) |
+| Experiments: features / modules 4–6 / preprocessing | [`notebooks/features.ipynb`](notebooks/features.ipynb), [`notebooks/classification.ipynb`](notebooks/classification.ipynb), [`notebooks/processing.ipynb`](notebooks/processing.ipynb) |
+| Registered hold-out estimate | [`EXPECTED_SCORE.md`](EXPECTED_SCORE.md) |
+
+---
+
 This guide helps you set up the environment on your own computer and use Jupyter notebooks to complete two tests in order:
 
 1. **Smoke test**: use synthetic data to quickly confirm that the environment and code are working.
